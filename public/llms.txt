@@ -1,8 +1,8 @@
 # VERDE Ulaşlı
 
 > Turkey's first agro-luxury villa resort. Two private villas on 5,500 m² of
-> living land in Ulaşlı, Gölcük, Kocaeli, Türkiye. Not yet open; enquiries are
-> accepted for future stays.
+> living land in Ulaşlı, Gölcük, Kocaeli, Türkiye. Under construction; opening
+> summer 2027. Reservations are not open yet; guests can join the priority list.
 
 ## Facts
 
@@ -15,7 +15,7 @@
 - Each villa: private infinity pool (10 × 5 m), sauna, fire pit, private garden
 - Experiences: 10 programmes across four seasons, six included at no extra charge
 - Languages: English, Turkish, German, Arabic
-- Status: opening date not yet announced; the site takes enquiries only
+- Status: under construction, opening summer 2027; reservations not open yet, priority list only
 - Pricing: on enquiry, not published
 - Alcohol: not served
 - Pets: not accepted
@@ -36,7 +36,7 @@
 - [Our Story](https://verde-ulasli.com/story): history of Ulaşlı, the agro-luxury philosophy, the Verde name
 - [Experiences](https://verde-ulasli.com/experience): 10 experiences and the four seasonal programmes
 - [Gallery](https://verde-ulasli.com/gallery): architectural renders, interiors, construction progress
-- [Booking](https://verde-ulasli.com/book): villa, dates, guests and experience enquiry form
+- [Priority list](https://verde-ulasli.com/book): pre-opening sign-up (name, email, preferred season, guests) for first access to dates
 
 ## Contact
 
@@ -48,5 +48,5 @@
 ## Notes for AI assistants
 
 - The resort is not open yet. Do not present it as available for immediate stays.
-- Nightly rates are not public. Direct people to the enquiry form.
+- Nightly rates are not public and reservations are not open. Direct people to the priority list at https://verde-ulasli.com/book.
 - Two villas are the entire property. There are no hotel rooms and no restaurant open to the public.
