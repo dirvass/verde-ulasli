@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
+import { enquiryRows, type AdminEnquiry } from "./lib/enquiryRows";
 import TopNav from "./components/TopNav";
 import {
   getBooked, fetchBooked, saveBooked,
@@ -15,7 +16,7 @@ type AdminTab = "availability" | "enquiries" | "gallery";
 
 const HERO: Record<AdminTab, { title: string; sub: string }> = {
   availability: { title: "Availability Manager", sub: "Manage booked dates for each villa. Saved to the server and reflected on the booking page for all visitors." },
-  enquiries: { title: "Enquiries", sub: "Booking enquiries submitted through the website." },
+  enquiries: { title: "Enquiries", sub: "Priority list sign-ups and booking enquiries from the website." },
   gallery: { title: "Gallery Manager", sub: "Upload, arrange and caption the photos shown on the public gallery." },
 };
 
@@ -38,19 +39,7 @@ function rangeIssue(r: BookedRange, others: BookedRange[]): RangeIssue {
   return "ok";
 }
 
-type Enquiry = {
-  reference: string;
-  villa: string;
-  checkIn: string;
-  checkOut: string;
-  nights: number;
-  guests: string;
-  name: string;
-  email: string;
-  phone: string;
-  note: string;
-  createdAt: string;
-};
+type Enquiry = AdminEnquiry;
 
 async function fetchEnquiries(token: string): Promise<Enquiry[]> {
   const res = await fetch("/api/enquiry", { headers: { authorization: `Bearer ${token}` } });
@@ -349,6 +338,7 @@ export default function AdminPage() {
                 <article key={e.reference} className="admin-enq">
                   <div className="admin-enq__head">
                     <span className="admin-enq__ref">{e.reference}</span>
+                    {e.kind === "lead" && <span className="admin-enq__kind">Priority list</span>}
                     <span className="admin-enq__when">{new Date(e.createdAt).toLocaleString()}</span>
                     <button
                       type="button"
@@ -358,12 +348,12 @@ export default function AdminPage() {
                     >×</button>
                   </div>
                   <div className="admin-enq__grid">
-                    <div><span>Villa</span><strong>{e.villa}</strong></div>
-                    <div><span>Dates</span><strong>{e.checkIn} → {e.checkOut} ({e.nights}n)</strong></div>
-                    <div><span>Name</span><strong>{e.name}</strong></div>
-                    <div><span>Email</span><strong><a href={`mailto:${e.email}`}>{e.email}</a></strong></div>
-                    <div><span>Phone</span><strong><a href={`tel:${e.phone}`}>{e.phone}</a></strong></div>
-                    <div><span>Guests</span><strong>{e.guests}</strong></div>
+                    {enquiryRows(e).map(r => (
+                      <div key={r.label}>
+                        <span>{r.label}</span>
+                        <strong>{r.href ? <a href={r.href}>{r.value}</a> : r.value}</strong>
+                      </div>
+                    ))}
                   </div>
                   {e.note && <p className="admin-enq__note">{e.note}</p>}
                 </article>

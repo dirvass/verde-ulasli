@@ -211,6 +211,10 @@
   font-family:var(--serif); font-size:1.05rem; font-weight:600;
   color:var(--brand); letter-spacing:.04em;
 }
+.admin-enq__kind{
+  font-size:.72rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--brand); background:var(--brand-light); padding:3px 10px; border-radius:999px;
+}
 .admin-enq__when{
   font-size:.8rem; color:var(--muted); margin-left:auto;
 }
