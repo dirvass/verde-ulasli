@@ -31,9 +31,85 @@ type Enquiry = {
   createdAt: string;
 };
 
+/* ── Priority-list leads (pre-opening) ── */
+
+export type Season = "spring" | "summer" | "autumn" | "winter" | "flexible";
+type LeadLocale = "en" | "tr" | "de" | "ar";
+
+export type Lead = {
+  kind: "lead";
+  reference: string;
+  name: string;
+  email: string;
+  phone: string;
+  season: Season;
+  guests: number;
+  note: string;
+  locale: LeadLocale;
+  createdAt: string;
+};
+
+type LeadInput = Omit<Lead, "reference" | "createdAt" | "kind">;
+
+const SEASONS: readonly Season[] = ["spring", "summer", "autumn", "winter", "flexible"];
+const LEAD_LOCALES: readonly LeadLocale[] = ["en", "tr", "de", "ar"];
+const MAX_GUESTS = 14; // ALYA 8 + ZEHRA 6
+
+export function validateLead(body: unknown):
+  | { ok: true; value: LeadInput }
+  | { ok: false; error: string } {
+  const b = (body ?? {}) as Record<string, unknown>;
+
+  const name = trimStr(b.name, 120);
+  if (name.length < 2) return { ok: false, error: "name-required" };
+
+  const email = trimStr(b.email, 200);
+  if (!EMAIL_RE.test(email)) return { ok: false, error: "email-invalid" };
+
+  const phone = trimStr(b.phone, 60);
+  if (phone.length > 0 && phone.length < 5) return { ok: false, error: "phone-invalid" };
+
+  const season = b.season as Season;
+  if (!SEASONS.includes(season)) return { ok: false, error: "invalid-season" };
+
+  const guests = b.guests;
+  if (typeof guests !== "number" || !Number.isInteger(guests) || guests < 1 || guests > MAX_GUESTS) {
+    return { ok: false, error: "invalid-guests" };
+  }
+
+  const note = trimStr(b.note, 1000);
+  const locale = LEAD_LOCALES.includes(b.locale as LeadLocale) ? (b.locale as LeadLocale) : "en";
+
+  return { ok: true, value: { name, email, phone, season, guests, note, locale } };
+}
+
+/** Payload for the Apps Script webhook. Legacy fields are filled so the existing email template still reads. */
+export function toNotification(lead: Lead): Record<string, unknown> {
+  return {
+    kind: "lead",
+    reference: lead.reference,
+    villa: "Priority list",
+    checkIn: lead.season,
+    checkOut: "",
+    nights: 0,
+    guests: `${lead.guests} guests`,
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    note: lead.note,
+    locale: lead.locale,
+  };
+}
+
 const KEY_PREFIX = "enquiry:";
 const INDEX_KEY = "enquiry-index";
-const MAX_ENQUIRIES = 1000;
+// The index lists every record, newest first. Records are never deleted automatically,
+// so a spam flood cannot push real sign-ups out; past this cap only the index is trimmed.
+const MAX_INDEX = 10000;
+
+// Per-address throttle for the public POST (KV counter with a one-hour expiry).
+const RATE_LIMIT = 5;
+const RATE_WINDOW_S = 3600;
 
 const corsHeaders = {
   "access-control-allow-origin": "*",
@@ -103,9 +179,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request, waitUnti
   let body: any;
   try { body = await request.json(); } catch { return json({ error: "invalid-json" }, { status: 400 }); }
 
+  if (await throttled(env, request)) return json({ error: "too-many" }, { status: 429 });
+
   // Honeypot — bots fill every field
   if (typeof body?.company === "string" && body.company.length > 0) {
     return json({ ok: true, reference: "VRD-IGNORED" });
+  }
+
+  if (body?.kind === "lead") {
+    const v = validateLead(body);
+    if (!v.ok) return json({ error: v.error }, { status: 400 });
+    const lead: Lead = { kind: "lead", reference: generateReference(), ...v.value, createdAt: new Date().toISOString() };
+    await persist(env, lead.reference, lead);
+    notify(env, waitUntil, toNotification(lead));
+    return json({ ok: true, reference: lead.reference });
   }
 
   const villa = trimStr(body?.villa, 16);
@@ -134,35 +221,42 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request, waitUnti
     createdAt: new Date().toISOString(),
   };
 
-  // Persist
-  await env.AVAILABILITY.put(KEY_PREFIX + reference, JSON.stringify(enq));
-  const idx = await readIndex(env);
-  idx.unshift(reference);
-  if (idx.length > MAX_ENQUIRIES) {
-    const drop = idx.slice(MAX_ENQUIRIES);
-    await Promise.all(drop.map(r => env.AVAILABILITY.delete(KEY_PREFIX + r)));
-    idx.length = MAX_ENQUIRIES;
-  }
-  await writeIndex(env, idx);
-
-  // Fire-and-forget to Apps Script — keep the handler alive until the call lands.
-  if (env.APPS_SCRIPT_URL && env.APPS_SCRIPT_SECRET) {
-    const payload = {
-      secret: env.APPS_SCRIPT_SECRET,
-      enquiry: { reference, villa, checkIn, checkOut, nights, guests, name, email, phone, note },
-    };
-    waitUntil(
-      fetch(env.APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-        redirect: "follow",
-      }).then(() => undefined).catch(() => undefined),
-    );
-  }
+  await persist(env, reference, enq);
+  notify(env, waitUntil, { reference, villa, checkIn, checkOut, nights, guests, name, email, phone, note });
 
   return json({ ok: true, reference });
 };
+
+async function persist(env: Env, reference: string, record: Enquiry | Lead): Promise<void> {
+  await env.AVAILABILITY.put(KEY_PREFIX + reference, JSON.stringify(record));
+  const idx = await readIndex(env);
+  idx.unshift(reference);
+  if (idx.length > MAX_INDEX) idx.length = MAX_INDEX;
+  await writeIndex(env, idx);
+}
+
+/** True once an address has posted RATE_LIMIT times within the window; counts this attempt otherwise. */
+async function throttled(env: Env, request: Request): Promise<boolean> {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const key = `rl:enquiry:${ip}`;
+  const count = Number(await env.AVAILABILITY.get(key)) || 0;
+  if (count >= RATE_LIMIT) return true;
+  await env.AVAILABILITY.put(key, String(count + 1), { expirationTtl: RATE_WINDOW_S });
+  return false;
+}
+
+/** Fire-and-forget to Apps Script — keep the handler alive until the call lands. */
+function notify(env: Env, waitUntil: (p: Promise<unknown>) => void, enquiry: Record<string, unknown>): void {
+  if (!env.APPS_SCRIPT_URL || !env.APPS_SCRIPT_SECRET) return;
+  waitUntil(
+    fetch(env.APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ secret: env.APPS_SCRIPT_SECRET, enquiry }),
+      redirect: "follow",
+    }).then(() => undefined).catch(() => undefined),
+  );
+}
 
 export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
   if (!adminAuthOk(env, request)) return json({ error: "unauthorized" }, { status: 401 });
