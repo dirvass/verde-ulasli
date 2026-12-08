@@ -69,7 +69,7 @@ export default function PriorityListPage() {
 
   return (
     <>
-      <header className={`bk-hero ${heroVis ? "bk-hero--vis" : ""}`}>
+      <header className={`bk-hero pl-hero ${heroVis ? "bk-hero--vis" : ""}`}>
         <div className="bk-hero__bg" aria-hidden="true" />
         <div className="bk-hero__ov" aria-hidden="true" />
         <TopNav />
