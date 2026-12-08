@@ -5,6 +5,7 @@ import Home from "./Home";
 import StoryPage from "./StoryPage";
 import ExperiencePage from "./ExperiencePage";
 import BookingPage from "./BookingPage";
+import PriorityListPage from "./PriorityListPage";
 import GalleryPage from "./GalleryPage";
 import PasswordGate from "./components/PasswordGate";
 import NotFoundPage from "./NotFoundPage";
@@ -14,6 +15,9 @@ import PrivacyPage from "./legal/PrivacyPage";
 import CookiesPage from "./legal/CookiesPage";
 import TermsPage from "./legal/TermsPage";
 import ImpressumPage from "./legal/ImpressumPage";
+
+/** Pre-opening: /book shows the priority list. Set to true when real reservations open. */
+const RESERVATIONS_OPEN = false;
 
 const InvestorPage = lazy(() => import("./InvestorPage"));
 const AdminPage = lazy(() => import("./AdminPage"));
@@ -46,7 +50,7 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/story" element={<StoryPage />} />
               <Route path="/experience" element={<ExperiencePage />} />
-              <Route path="/book" element={<BookingPage />} />
+              <Route path="/book" element={RESERVATIONS_OPEN ? <BookingPage /> : <PriorityListPage />} />
               <Route path="/gallery" element={<GalleryPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/cookies" element={<CookiesPage />} />

@@ -139,6 +139,21 @@ export function initAnalytics() {
   );
 }
 
+/**
+ * Send one custom event. No-op when PostHog is not loaded or the visitor
+ * rejected analytics. Callers must never pass name, email or phone; the
+ * SDK's sanitize_properties is a second line of defence, not the first.
+ */
+export function track(event: string, props?: Record<string, string | number>) {
+  if (readConsent() === "rejected") return;
+  try {
+    const w = (typeof window !== "undefined" ? window : undefined) as unknown as
+      | { posthog?: { capture?: (e: string, p?: Record<string, string | number>) => void } }
+      | undefined;
+    w?.posthog?.capture?.(event, props);
+  } catch { /* swallow */ }
+}
+
 export function stopAnalytics() {
   // If PostHog was already loaded earlier in the session we opt out here.
   const w = window as unknown as {

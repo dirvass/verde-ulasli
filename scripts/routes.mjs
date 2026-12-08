@@ -154,27 +154,18 @@ export const ROUTES = [
     descKey: "meta.bookingDesc",
     priority: "0.8",
     changefreq: "monthly",
-    heading: "booking.heroTitle",
-    lead: "booking.heroSub",
+    heading: "priority.heroTitle",
+    lead: "priority.heroSub",
     blocks: [
       {
-        h: "booking.s1Title",
-        p: "booking.s1Desc",
+        h: "priority.howTitle",
+        lines: ["priority.step1", "priority.step2", "priority.step3"],
+      },
+      {
+        h: "home.villasTitle",
         items: [
           ["home.alyaName", "booking.alyaTag"],
           ["home.zehraName", "booking.zehraTag"],
-        ],
-      },
-      {
-        h: "booking.s4IncTitle",
-        p: "booking.s4IncDesc",
-        items: [
-          ["booking.incFarm", "booking.incFarmD"],
-          ["booking.incFire", "booking.incFireD"],
-          ["booking.incSauna", "booking.incSaunaD"],
-          ["booking.incTrail", "booking.incTrailD"],
-          ["booking.incChess", "booking.incChessD"],
-          ["booking.incKids", "booking.incKidsD"],
         ],
       },
       {
